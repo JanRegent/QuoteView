@@ -11,7 +11,7 @@ echo ==========================================
 :: Pridani vsech zmen
 git add .
 
-:: Vytvoreni commitu s nazvem YYMM-DD-HH-MM
+:: Vytvoreni commitu s nazvem YYMM-DD-HHMM
 git commit -m "%TIMESTAMP%"
 
 :: Odeslani do vzdaleneho repozitare (upravit na origin/main podle tveho nastaveni)
