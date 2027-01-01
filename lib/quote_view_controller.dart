@@ -4,14 +4,17 @@ import 'package:http/http.dart' as http;
 import 'package:signals_flutter/signals_flutter.dart';
 
 import 'sheetrow_model.dart';
+import 'data/sharedcrud.dart';
 
 class QuoteViewController {
   final String apiUrl;
   final String apiKey;
+  final SharedCrud _crud;
 
   final visibleRows = listSignal<SheetRow>([]);
   final totalMatchedCount = signal<int>(0);
   final isLoading = signal<bool>(false);
+  final showLoading = signal<bool>(false);
   final errorMessage = signal<String?>(null);
 
   final filterRowkey = signal('');
@@ -24,8 +27,12 @@ class QuoteViewController {
 
   late final Computed<bool> hasActiveFilters;
   List<SheetRow>? _allRows;
+  Future<void>? _activeSearch;
 
-  QuoteViewController({required this.apiUrl, required this.apiKey}) {
+  bool get hasLoadedData => _allRows != null && _allRows!.isNotEmpty;
+
+  QuoteViewController({required this.apiUrl, required this.apiKey})
+    : _crud = SharedCrud(apiUrl: apiUrl, apiKey: apiKey) {
     hasActiveFilters = computed(
       () => [
         filterRowkey.value,
@@ -98,14 +105,44 @@ class QuoteViewController {
     return loaded;
   }
 
-  Future<void> searchImmediate() async {
-    if (!hasActiveFilters.value) return;
+  Future<void> searchImmediate({
+    bool showLoadingIndicator = true,
+    bool forceRefresh = false,
+  }) async {
+    if (isLoading.value) {
+      if (!forceRefresh) return;
+      await _activeSearch;
+    }
 
+    final search = _runSearch(
+      showLoadingIndicator: showLoadingIndicator,
+      forceRefresh: forceRefresh,
+    );
+    _activeSearch = search;
+    await search;
+    if (identical(_activeSearch, search)) {
+      _activeSearch = null;
+    }
+  }
+
+  Future<void> _runSearch({
+    required bool showLoadingIndicator,
+    required bool forceRefresh,
+  }) async {
+    if (isLoading.value) return;
+    if (!hasActiveFilters.value) {
+      errorMessage.value = 'Zadejte alespoň jeden filtr';
+      return;
+    }
+
+    showLoading.value = showLoadingIndicator;
     isLoading.value = true;
     errorMessage.value = null;
 
     try {
-      _allRows ??= await _fetchAllRows();
+      if (forceRefresh || _allRows == null) {
+        _allRows = await _fetchAllRows();
+      }
 
       final matched = _allRows!.where((row) {
         return _matches(row.rowkey, filterRowkey.value) &&
@@ -126,6 +163,43 @@ class QuoteViewController {
       } else {
         visibleRows.value = matched;
       }
+    } catch (e) {
+      errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      isLoading.value = false;
+      showLoading.value = false;
+    }
+  }
+
+  Future<Map<String, String>> loadStoredFilters() => _crud.loadFilters();
+
+  Future<void> deleteLegacyRowsKey() => _crud.deleteLegacyRowsKey();
+
+  Future<void> loadSavedFilters() async {
+    final filters = await _crud.loadFilters();
+    filterRowkey.value = filters['rowkey'] ?? '';
+    filterQuote.value = filters['quote'] ?? '';
+    filterAuthor.value = filters['author'] ?? '';
+    filterBook.value = filters['book'] ?? '';
+    filterTags.value = filters['tags'] ?? '';
+    filterStars.value = filters['stars'] ?? '';
+    filterFavorite.value = filters['favorite'] ?? '';
+  }
+
+  Future<void> saveData() async {
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      await _crud.saveFilters({
+        'rowkey': filterRowkey.value,
+        'quote': filterQuote.value,
+        'author': filterAuthor.value,
+        'book': filterBook.value,
+        'tags': filterTags.value,
+        'stars': filterStars.value,
+        'favorite': filterFavorite.value,
+      });
+      errorMessage.value = 'Filtry uložené do IndexedDB';
     } catch (e) {
       errorMessage.value = e.toString().replaceFirst('Exception: ', '');
     } finally {

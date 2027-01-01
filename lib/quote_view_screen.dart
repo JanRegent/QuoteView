@@ -54,12 +54,16 @@ class _QuoteViewScreenState extends State<QuoteViewScreen> {
       appBar: AppBar(
         title: const Text('QuoteView (Read-Only)'),
         actions: [
+          TextButton(
+            onPressed: _showSelectDialog,
+            child: const Text('Select'),
+          ),
           SignalBuilder(
-            builder: (context) => ElevatedButton(
+            builder: (context) => TextButton(
               onPressed: (!c.hasActiveFilters.value || c.isLoading.value)
                   ? null
-                  : () => c.searchImmediate(),
-              child: const Text('Search'),
+                  : _onSavePressed,
+              child: const Text('Save'),
             ),
           ),
           const SizedBox(width: 10),
@@ -77,19 +81,22 @@ class _QuoteViewScreenState extends State<QuoteViewScreen> {
       body: Column(
         children: [
           SignalBuilder(
-            builder: (context) => c.isLoading.value
-                ? const LinearProgressIndicator()
-                : const SizedBox(height: 4),
-          ),
-          _buildTableHeader(),
-          const Divider(color: Colors.blue, height: 2, thickness: 2),
-          SignalBuilder(
-            builder: (context) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4.0),
-              child: Text(
-                'Zobrazeno ${c.visibleRows.length} z ${c.totalMatchedCount.value} záznamů',
-                style: const TextStyle(fontSize: 12),
-              ),
+            builder: (context) => Column(
+              children: [
+                _buildTableHeader(),
+                const Divider(
+                  color: Colors.blue,
+                  height: 2,
+                  thickness: 2,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: Text(
+                    'Zobrazeno ${c.visibleRows.length} z ${c.totalMatchedCount.value} záznamů',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
             ),
           ),
           Expanded(

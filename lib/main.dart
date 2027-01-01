@@ -19,17 +19,33 @@ void main() async {
         apiKey: config['apiKey'],
       );
 
+      await controller.deleteLegacyRowsKey();
+      await controller.loadSavedFilters();
       final uri = Uri.base;
-      controller.filterRowkey.value = uri.queryParameters['key'] ?? '';
-      controller.filterQuote.value = uri.queryParameters['quote'] ?? '';
-      controller.filterAuthor.value = uri.queryParameters['author'] ?? '';
-      controller.filterBook.value = uri.queryParameters['book'] ?? '';
-      controller.filterTags.value = uri.queryParameters['tags'] ?? '';
-      controller.filterStars.value = uri.queryParameters['stars'] ?? '';
-      controller.filterFavorite.value = uri.queryParameters['fav'] ?? '';
+      if (uri.queryParameters.containsKey('key')) {
+        controller.filterRowkey.value = uri.queryParameters['key'] ?? '';
+      }
+      if (uri.queryParameters.containsKey('quote')) {
+        controller.filterQuote.value = uri.queryParameters['quote'] ?? '';
+      }
+      if (uri.queryParameters.containsKey('author')) {
+        controller.filterAuthor.value = uri.queryParameters['author'] ?? '';
+      }
+      if (uri.queryParameters.containsKey('book')) {
+        controller.filterBook.value = uri.queryParameters['book'] ?? '';
+      }
+      if (uri.queryParameters.containsKey('tags')) {
+        controller.filterTags.value = uri.queryParameters['tags'] ?? '';
+      }
+      if (uri.queryParameters.containsKey('stars')) {
+        controller.filterStars.value = uri.queryParameters['stars'] ?? '';
+      }
+      if (uri.queryParameters.containsKey('fav')) {
+        controller.filterFavorite.value = uri.queryParameters['fav'] ?? '';
+      }
 
       if (controller.hasActiveFilters.value) {
-        controller.searchImmediate();
+        controller.searchImmediate(showLoadingIndicator: false);
       }
 
       runApp(MaterialApp(home: QuoteViewScreen(controller: controller)));
